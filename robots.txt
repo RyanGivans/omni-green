@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://ryangivans.github.io/omni-green/sitemap.xml
