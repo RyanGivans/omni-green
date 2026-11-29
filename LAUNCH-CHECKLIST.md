@@ -1,7 +1,10 @@
 # Launch checklist
 
 ## Approval and configuration
-- Confirm legal company/brand name, contact email, phone, interior service area and final production domain.
+- Confirm legal company/brand name and phone before launch.
+- Confirmed: use cewlandscape@gmail.com until the replacement business email is ready.
+- Confirmed: both divisions serve Northwest Arkansas and surrounding areas.
+- Domain purchased; configuration deferred at owner request.
 - Approve three provisional logo redraws (assets/brand) or provide official SVG files.
 - Confirm that the interior hospitality photographs are Chad's work and that client name may be published. Current project copy does not name the client.
 - Confirm exterior before/after pairs before showing aligned sliders. The old site described pairings as approximate. Interior project stages are presented separately.
