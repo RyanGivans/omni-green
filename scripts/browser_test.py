@@ -8,7 +8,7 @@ with sync_playwright() as p:
         page=browser.new_page(viewport={"width":width,"height":height},is_mobile=name=="mobile",has_touch=name=="mobile")
         errors=[]
         page.on("pageerror",lambda exc:errors.append(str(exc)))
-        for route,label in [("","landing"),("exteriors/","exteriors"),("interiors/","interiors"),("exteriors/projects/","exterior-projects"),("interiors/projects/","interior-projects"),("interiors/contact/","contact")]:
+        for route,label in [("","landing"),("exteriors/","exteriors"),("interiors/","interiors"),("exteriors/projects/","exterior-projects"),("interiors/projects/","interior-projects"),("interiors/contact/","contact"),("privacy/","privacy"),("contact/","contact-chooser")]:
             page.goto(url+route,wait_until="domcontentloaded")
             page.locator("main").wait_for()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),f"Horizontal overflow: {name} {route}"
@@ -22,6 +22,7 @@ with sync_playwright() as p:
                 page.locator("input[name=Name]").fill("Test User")
                 page.locator("input[name=Email]").fill("test@example.com")
                 page.locator("input[name=Location]").fill("Test location")
+                page.locator("select[name=Service]").select_option(label="Interior Plant Design")
                 page.locator("textarea[name=Details]").fill("Website QA only")
                 page.locator("button[type=submit]").click()
                 assert "Nothing has been sent" in page.locator("[data-form-status]").inner_text()
