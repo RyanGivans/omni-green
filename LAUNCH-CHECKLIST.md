@@ -12,3 +12,8 @@
 - Create analytics property and confirm privacy/consent requirements before enabling analytics. Do not put secrets in repository.
 - Configure custom domain and HTTPS; update SEO URLs, sitemap and search console. Redirect old CEW URLs after confirming ownership and migration plan.
 - Review automated browser screenshots and manually test on real mobile devices.
+
+## Current development
+- Privacy notice drafted; review actual retention, processors and policy before launch and update when Formspree is enabled.
+- Optional analytics loader and opt-in preferences are prepared; analytics remains disabled until a valid measurement ID is supplied.
+- Public configuration supports official Google Business, Facebook and Instagram links once confirmed. No profiles or accounts have been created.
