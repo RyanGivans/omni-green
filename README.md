@@ -1,15 +1,7 @@
-# Omni Green website rebuild
+# Omni Green — version 2
 
-Static website with shared landing page, Exteriors and Interiors divisions. Source migrated from the CEW website and the Omni Green Interiors brief. Original CEW repositories remain unchanged.
+The parent landing page uses a single illustrative architectural scene, with two clickable divisions. The plural division names, brand symbol and lime-green accents follow the supplied logo. The parent and Interiors wordmarks are provisional typeset adaptations, not final vector logos.
 
-## Required artwork upload
-The website expects three local files in assets/: brand-symbol.jpg, approved-exteriors-logo.jpg, omni-scene.webp. These are in the previously provided website ZIP; the GitHub connector could not transfer these local binary assets. Upload them to assets/ before judging the visual design.
+The Exteriors division preserves the original CEW service categories, founder biography, historical reviews, service areas and 53 project photographs. Portfolio filters use the original CEW photo descriptions; unclassified photos stay in Other. Exact before/after pairings need confirmation. Interior copy follows Chad's brief. Upload interior photographs in assets/interiors/; approval and curation are needed before publication.
 
-## Preview
-Settings → Pages → Deploy from a branch → main / root. Do not connect the production domain until Chad approves the site.
-
-## Review before launch
-- Parent and Interiors wordmarks are provisional typeset adaptations. Generated scene is illustrative, not completed project photography.
-- Original CEW gallery uses 53 image URLs from the original public repository. Verify imagery, review originals and move project media locally for production if desired. Before/after comparisons deferred until verified.
-- Confirm phone, email, interior service area, service offerings and contact routing. Inquiry forms open email client; no backend.
-- No live deployment performed. Confirm domain, redirects and browser testing before launch.
+Forms use mailto and do not deliver directly. Confirm contact routing and install a real lead-form backend before launch. Confirm interior service area and final logo files, domain, analytics ID, SEO canonical and live browser testing. Do not attach the production domain before approval.
