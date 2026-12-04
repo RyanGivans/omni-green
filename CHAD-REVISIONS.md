@@ -7,3 +7,10 @@
 - Maintenance: removed string trimming wording, retained weed eating, merged commercial list, added power washing, blow off and leveling.
 - Irrigation and lighting: existing documented scope only; illustrative diagrams pending actual project photos.
 - Interior division content unchanged. Formspree and domain deferred.
+
+## Brand guide follow-up
+- Montserrat 800/500 for wordmarks, 700 headings, 600 navigation/buttons, Inter 400 body; exact working palette from PDF.
+- Header/footer symbol uses a transparent SVG clipping of original embroidered image; manually traced silhouette is approximate, not a vector master or exact pixel mask. Original asset remains preserved.
+- Selected alternative exterior hero and Our Work photos. Landing scene stays as architectural concept; irrigation and lighting remain illustrative.
+- OMNI dark charcoal and GREEN lime on light division wordmark backing, per Chad's handwritten color preference.
+- Remaining ambiguous removals: Natural Stone vs Rock Features, specific landscape design list deletion, whether weed eating should be eliminated. Commercial maintenance services consolidated, not deleted. No client project attribution invented.
