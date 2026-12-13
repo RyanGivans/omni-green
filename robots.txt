@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /review-v5/
 Sitemap: https://omnigreennwa.com/sitemap.xml

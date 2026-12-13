@@ -8,9 +8,12 @@ with sync_playwright() as p:
         page=browser.new_page(viewport={"width":width,"height":height},is_mobile=name=="mobile",has_touch=name=="mobile")
         errors=[]
         page.on("pageerror",lambda exc:errors.append(str(exc)))
-        for route,label in [("","landing"),("exteriors/","exteriors"),("interiors/","interiors"),("exteriors/projects/","exterior-projects"),("interiors/projects/","interior-projects"),("interiors/contact/","contact"),("privacy/","privacy"),("contact/","contact-chooser")]:
+        for route,label in [("","landing"),("exteriors/","exteriors"),("interiors/","interiors"),("exteriors/projects/","exterior-projects"),("interiors/projects/","interior-projects"),("interiors/contact/","contact"),("exteriors/services/lighting/","lighting"),("interiors/process/","interior-process"),("privacy/","privacy"),("contact/","contact-chooser")]:
             page.goto(url+route,wait_until="domcontentloaded")
             page.locator("main").wait_for()
+            assert page.locator(".vista-credit").count()==1, f"Missing footer credit: {route}"
+            if route.startswith("interiors/"):
+                assert page.locator("a[href=\"tel:+14793018311\"]").count()>0, f"Missing interior phone: {route}"
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),f"Horizontal overflow: {name} {route}"
             if route=="interiors/projects/":
                 page.locator("[data-stage='0']").click()
