@@ -1,0 +1,147 @@
+name: Isolated formatting review
+on:
+  push:
+    branches: [code-formatting-review]
+    paths: ['.github/workflows/formatting-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: formatting-review-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  format:
+    if: github.ref == 'refs/heads/code-formatting-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare original source and pinned formatters
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/original" HEAD
+          npm install --prefix "$RUNNER_TEMP/formatter" --no-save --ignore-scripts prettier@3.6.2
+          python -m pip install black==25.1.0 playwright==1.51.0
+      - name: Format source without touching archived pages or generated art
+        run: |
+          python - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          files = [Path(p) for p in subprocess.check_output(["git","ls-files","-z"]).decode().split("\0") if p]
+          active = [p for p in files if p.parts[0] not in {"review-v5", ".github"} and p.is_file()]
+          web = [str(p) for p in active if p.suffix.lower() in {".html",".css",".js",".json"}]
+          py = [str(p) for p in active if p.suffix == ".py"]
+          prettier = str(Path(os.environ["RUNNER_TEMP"])/"formatter/node_modules/.bin/prettier")
+          options = ["--html-whitespace-sensitivity","strict","--print-width","100","--tab-width","2","--no-config","--no-editorconfig"]
+          for p in web:
+              subprocess.run([prettier,*options,"--debug-check",p],check=True)
+          subprocess.run([prettier,*options,"--write",*web],check=True)
+          if py:
+              subprocess.run(["python","-m","black","--skip-string-normalization",*py],check=True)
+          print(f"Formatted {len(web)} web sources and {len(py)} Python sources.")
+          PY
+          git diff --check
+          git diff --stat
+      - name: Save formatted candidate to review branch only
+        run: |
+          test "$GITHUB_REF" = "refs/heads/code-formatting-review"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          if ! git diff --cached --quiet; then
+            git commit -m "Format website source for readability; no intentional behavior changes"
+            git push origin HEAD:refs/heads/code-formatting-review
+          fi
+      - name: Validate original and formatted SEO and links
+        run: |
+          for root in "$RUNNER_TEMP/original" "$GITHUB_WORKSPACE"; do
+            (cd "$root"; if [ -f scripts/check_site.py ]; then python scripts/check_site.py; fi; if [ -f scripts/check_seo.py ]; then python scripts/check_seo.py; fi)
+          done
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Compare original and formatted pages
+        run: |
+          python -m http.server 8001 --directory "$RUNNER_TEMP/original" >/tmp/original.log 2>&1 &
+          python -m http.server 8002 --directory "$GITHUB_WORKSPACE" >/tmp/formatted.log 2>&1 &
+          python - <<'PY'
+          import json, os, re, time, hashlib
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from playwright.sync_api import sync_playwright
+          orig=Path(os.environ["RUNNER_TEMP"])/"original"
+          files=sorted(p.relative_to(orig).as_posix() for p in orig.rglob("*.html") if p.relative_to(orig).parts[0] not in {"review-v5",".github","assets"})
+          errors=[]
+          class Metadata(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True); self.items=[]; self.ld=False; self.json_text=""; self.title=False; self.title_text=""
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=="meta": self.items.append((tag, sorted(attrs)))
+                  if tag=="link" and a.get("rel")=="canonical": self.items.append((tag,sorted(attrs)))
+                  if tag=="title": self.title=True
+                  if tag=="script" and a.get("type")=="application/ld+json": self.ld=True;self.json_text=""
+              def handle_data(self,data):
+                  if self.ld: self.json_text+=data
+                  if self.title: self.title_text+=data
+              def handle_endtag(self,tag):
+                  if tag=="script" and self.ld: self.items.append(("ld",json.loads(self.json_text)));self.ld=False
+                  if tag=="title": self.title=False
+          def metadata(path):
+              q=Metadata(); q.feed(path.read_text()); return (re.sub(r"\s+"," ",q.title_text).strip(),q.items)
+          for file in files:
+              if metadata(orig/file)!=metadata(Path(file)): errors.append(f"Metadata changed: {file}")
+          routes=[f.removesuffix("index.html") if f.endswith("index.html") else f for f in files if 'http-equiv="refresh"' not in (orig/f).read_text().lower()]
+          snapshots=Path("formatting-screenshots"); snapshots.mkdir(exist_ok=True)
+          js="""() => ({title:document.title,text:document.body.innerText.replace(/\\s+/g,' ').trim(),links:[...document.querySelectorAll('a[href]')].map(a=>[a.getAttribute('href'),a.textContent.replace(/\\s+/g,' ').trim()]),images:[...document.images].map(i=>[i.getAttribute('src'),i.getAttribute('alt')]),forms:[...document.querySelectorAll('input,select,textarea,button')].map(e=>[e.tagName,e.name,e.type,e.value,e.getAttribute('aria-label')]),width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight})"""
+          time.sleep(1)
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for width,height in [(1440,900),(390,844)]:
+                  ctx=browser.new_context(viewport={"width":width,"height":height},device_scale_factor=1,reduced_motion="reduce")
+                  ctx.route("**/*",lambda route: route.continue_() if re.match(r"http://127\.0\.0\.1:800[12]/",route.request.url) else route.abort())
+                  for route in routes:
+                      results=[]
+                      for port in [8001,8002]:
+                          page=ctx.new_page()
+                          page_errors=[]
+                          page.on("pageerror",lambda exc:page_errors.append(str(exc)))
+                          page.goto(f"http://127.0.0.1:{port}/"+route,wait_until="load")
+                          page.evaluate("document.fonts.ready")
+                          page.evaluate("""async()=>{for(const i of document.images){i.loading='eager';}await Promise.allSettled([...document.images].map(i=>i.decode()));}""")
+                          page.wait_for_timeout(100)
+                          state=page.evaluate(js)
+                          png=page.screenshot(animations="disabled",full_page=True)
+                          results.append((state,hashlib.sha256(png).hexdigest(),page_errors,png))
+                          page.close()
+                      if results[0][:3]!=results[1][:3]:
+                          errors.append(f"Visual or DOM difference: {width}px /{route}")
+                          name=(route.strip("/").replace("/","-") or "home").replace(".html","")
+                          for i,label in enumerate(["original","formatted"]):
+                              (snapshots/f"{width}-{name}-{label}.png").write_bytes(results[i][3])
+                  ctx.close()
+              browser.close()
+          print(f"Compared metadata for {len(files)} pages and {len(routes)*2} desktop/mobile page pairs.")
+          if errors: raise SystemExit("\n".join(errors))
+          print("All compared visual snapshots and DOM summaries match exactly.")
+          PY
+      - name: Existing functional browser tests
+        run: |
+          if [ -f scripts/browser_test.py ]; then
+            python -m http.server 8000 >/tmp/functional.log 2>&1 &
+            python scripts/browser_test.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formatting-comparison
+          path: |
+            formatting-screenshots/
+            qa-screenshots/
+          if-no-files-found: ignore
