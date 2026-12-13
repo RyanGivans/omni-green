@@ -12,7 +12,7 @@ concurrency:
 jobs:
   format:
     if: github.ref == 'refs/heads/code-formatting-review'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
           python-version: '3.12'
       - name: Prepare original source and pinned formatters
         run: |
-          git worktree add --detach "$RUNNER_TEMP/original" HEAD
+          git worktree add --detach "$RUNNER_TEMP/original" 2c8056c8ead278730cd7f1e6c881985a11ea4b59
           npm install --prefix "$RUNNER_TEMP/formatter" --no-save --ignore-scripts prettier@3.6.2
           python -m pip install black==25.1.0 playwright==1.51.0
       - name: Format source without touching archived pages or generated art
