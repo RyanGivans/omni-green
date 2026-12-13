@@ -6,7 +6,7 @@ if len(sys.argv)!=2 or urlsplit(sys.argv[1]).scheme!="https" or not urlsplit(sys
     raise SystemExit("Supply the approved HTTPS website base URL.")
 base=sys.argv[1].rstrip("/")+"/"
 old="https://ryangivans.github.io/omni-green/"
-pages=sorted(Path(".").glob("**/index.html"))
+pages=sorted(p for p in Path(".").glob("**/index.html") if p.parts[0] != "review-v5")
 for p in pages:
     url=base+p.as_posix().removesuffix("index.html")
     s=p.read_text().replace(old,base)
